@@ -8,11 +8,12 @@ import (
 
 func TestAddRecent(t *testing.T) {
 	var l []string
-	l = addRecent(l, `D:\A`)
-	l = addRecent(l, `D:\B`)
-	l = addRecent(l, `d:\a\`) // trùng D:\A: đưa lên đầu, không nhân đôi
+	// Dùng "/" để filepath.Clean chuẩn hóa được trên cả Windows lẫn Linux/macOS.
+	l = addRecent(l, `D:/A`)
+	l = addRecent(l, `D:/B`)
+	l = addRecent(l, `d:/a/`) // trùng D:/A: đưa lên đầu, không nhân đôi
 	l = addRecent(l, "  ")
-	if want := []string{`d:\a\`, `D:\B`}; !reflect.DeepEqual(l, want) {
+	if want := []string{`d:/a/`, `D:/B`}; !reflect.DeepEqual(l, want) {
 		t.Fatalf("got %q, want %q", l, want)
 	}
 	for i := 0; i < 20; i++ {
