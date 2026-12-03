@@ -42,6 +42,9 @@ function Step($msg) { Write-Host "`n==> $msg" -ForegroundColor Cyan }
 
 # Chạy git, dừng script nếu lỗi; trả về stdout.
 function Invoke-Git {
+    # git ghi tiến trình ra stderr; khi stderr bị chuyển hướng, PowerShell 5.1 với 'Stop'
+    # coi đó là lỗi. Chỉ dựa vào mã thoát.
+    $ErrorActionPreference = 'Continue'
     $out = & $script:Git -C $Root @args
     if ($LASTEXITCODE -ne 0) { throw "git $($args -join ' ') failed." }
     $out
