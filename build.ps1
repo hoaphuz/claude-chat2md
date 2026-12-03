@@ -11,13 +11,18 @@
     .\build.ps1 -SkipBuild      # chỉ đóng gói lại từ exe đã build
     .\build.ps1 -NoZip          # không tạo file .zip
     .\build.ps1 -OutDir D:\Apps\claude-chat2md   # chép bản chạy vào thư mục khác
+    .\build.ps1 -Release        # build như trên, rồi push code + tag v<VERSION> lên GitHub
+                                # để GitHub Actions dựng bản phát hành (release.yml)
+    .\build.ps1 -Release -GitExe C:\Tools\Git\cmd\git.exe   # git không có trong PATH
 #>
 [CmdletBinding()]
 param(
     [string]$Version,
     [string]$OutDir = 'D:\Program\Portable\claude-chat2md\build',
     [switch]$SkipBuild,
-    [switch]$NoZip
+    [switch]$NoZip,
+    [switch]$Release,
+    [string]$GitExe
 )
 
 $ErrorActionPreference = 'Stop'
@@ -34,6 +39,36 @@ $DistDir = Join-Path $Root 'dist'
 $PkgName = "$AppName-portable-$Version"
 
 function Step($msg) { Write-Host "`n==> $msg" -ForegroundColor Cyan }
+
+# Chạy git, dừng script nếu lỗi; trả về stdout.
+function Invoke-Git {
+    $out = & $script:Git -C $Root @args
+    if ($LASTEXITCODE -ne 0) { throw "git $($args -join ' ') failed." }
+    $out
+}
+
+# -Release: kiểm tra trước khi build để không mất công build rồi mới báo lỗi.
+if ($Release) {
+    Step 'Kiểm tra trước khi phát hành'
+    $script:Git = $GitExe
+    if (-not $script:Git) {
+        $cmd = Get-Command git -ErrorAction SilentlyContinue
+        if ($cmd) { $script:Git = $cmd.Source }
+        elseif (Test-Path "$env:ProgramFiles\Git\cmd\git.exe") { $script:Git = "$env:ProgramFiles\Git\cmd\git.exe" }
+        else { throw 'git not found. Add it to PATH or pass -GitExe <path to git.exe>.' }
+    }
+    $fileVersion = (Get-Content (Join-Path $Root 'VERSION') -Raw -Encoding UTF8).Trim()
+    if ($Version -ne $fileVersion) { throw "-Version $Version differs from VERSION ($fileVersion); the release workflow requires them to match." }
+    $Tag = "v$Version"
+    $changelog = Get-Content (Join-Path $Root 'CHANGELOG.md') -Encoding UTF8
+    if (-not ($changelog | Where-Object { $_.StartsWith("## $Version ") })) { throw "CHANGELOG.md has no '## $Version ' section." }
+    if (Invoke-Git status --porcelain --untracked-files=no) { throw 'Uncommitted changes. Commit them first: the release is built from the committed code.' }
+    $Branch = Invoke-Git rev-parse --abbrev-ref HEAD
+    if ($Branch -eq 'HEAD') { throw 'Detached HEAD: check out a branch first.' }
+    if (Invoke-Git tag --list $Tag) { throw "Tag $Tag already exists locally. Bump VERSION, or delete the tag: git tag -d $Tag" }
+    if (Invoke-Git ls-remote --tags origin "refs/tags/$Tag") { throw "Tag $Tag already exists on GitHub. Bump VERSION first." }
+    Write-Host "Sẽ phát hành $Tag từ nhánh $Branch."
+}
 
 if (-not $SkipBuild) {
     Push-Location $Root
@@ -102,6 +137,18 @@ if (-not $NoZip) {
     }
     finally {
         $Archive.Dispose()
+    }
+}
+
+if ($Release) {
+    Step "Push nhánh $Branch và tag $Tag lên GitHub"
+    Invoke-Git push origin $Branch
+    Invoke-Git tag -a $Tag -m "Release $Tag"
+    Invoke-Git push origin $Tag
+    $repo = (Invoke-Git remote get-url origin) -replace '\.git$', ''
+    if ($repo -match '^https://github\.com/') {
+        Write-Host "GitHub Actions đang dựng bản phát hành: $repo/actions"
+        Write-Host "Xong sau vài phút tại: $repo/releases/tag/$Tag"
     }
 }
 

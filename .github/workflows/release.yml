@@ -1,0 +1,131 @@
+# Push một tag dạng v1.2.3 → kiểm tra tag khớp file VERSION, build bản Windows (GUI, qua
+# build.ps1) và bản CLI cho Linux/macOS, rồi tạo GitHub Release đính kèm các gói, file
+# SHA256SUMS.txt và ghi chú lấy từ mục tương ứng trong CHANGELOG.md.
+name: Release
+
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.ver.outputs.version }}
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Tag must match VERSION
+        id: ver
+        run: |
+          tag="${GITHUB_REF_NAME#v}"
+          file="$(tr -d ' \r\n' < VERSION)"
+          if [ "$tag" != "$file" ]; then
+            echo "::error::Tag $GITHUB_REF_NAME does not match VERSION ($file)"
+            exit 1
+          fi
+          echo "version=$file" >> "$GITHUB_OUTPUT"
+
+      - name: CHANGELOG must have this version
+        run: |
+          grep -q "^## ${{ steps.ver.outputs.version }} " CHANGELOG.md || {
+            echo "::error::CHANGELOG.md has no section for ${{ steps.ver.outputs.version }}"
+            exit 1
+          }
+
+  windows:
+    needs: check
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-go@v6
+        with:
+          go-version: stable
+          cache: false
+
+      # build.ps1: mkrsrc + vet + test + build GUI + zip vào dist\. OutDir đặt vào thư mục tạm
+      # của máy CI (mặc định là thư mục trên máy phát triển).
+      - name: Build GUI package
+        shell: powershell
+        run: .\build.ps1 -OutDir "$env:RUNNER_TEMP\pkg"
+
+      - uses: actions/upload-artifact@v5
+        with:
+          name: windows
+          path: dist/*.zip
+          if-no-files-found: error
+
+  cli:
+    needs: check
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-go@v6
+        with:
+          go-version: stable
+          cache: false
+
+      - name: go vet + go test
+        run: |
+          go vet ./...
+          go test ./...
+
+      - name: Build CLI packages
+        env:
+          VERSION: ${{ needs.check.outputs.version }}
+        run: |
+          mkdir -p dist
+          for target in linux/amd64 linux/arm64 darwin/amd64 darwin/arm64; do
+            os="${target%/*}"; arch="${target#*/}"
+            name="claude-chat2md-$VERSION-$os-$arch"
+            mkdir -p "build/$name"
+            GOOS=$os GOARCH=$arch CGO_ENABLED=0 go build -trimpath -ldflags "-s" -o "build/$name/claude-chat2md" .
+            cp LICENSE README.md "build/$name/"
+            tar -C build -czf "dist/$name.tar.gz" "$name"
+          done
+          ls -l dist
+
+      - uses: actions/upload-artifact@v5
+        with:
+          name: cli
+          path: dist/*.tar.gz
+          if-no-files-found: error
+
+  release:
+    needs: [check, windows, cli]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/download-artifact@v5
+        with:
+          path: dist
+          merge-multiple: true
+
+      - name: Checksums and release notes
+        env:
+          VERSION: ${{ needs.check.outputs.version }}
+        run: |
+          (cd dist && sha256sum * > SHA256SUMS.txt && cat SHA256SUMS.txt)
+          # Lấy mục "## <VERSION> – ..." trong CHANGELOG.md, đến trước mục kế tiếp.
+          awk -v v="$VERSION" '
+            /^## / { if (found) exit; if (index($0, "## " v " ") == 1) { found = 1; next } }
+            found { print }
+          ' CHANGELOG.md > notes.md
+          cat notes.md
+
+      - name: Create GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" dist/* \
+            --title "$GITHUB_REF_NAME" \
+            --notes-file notes.md \
+            --verify-tag

@@ -14,7 +14,7 @@ Công cụ **chỉ đọc** dữ liệu chat của Claude Code, không sửa hay
 
 Yêu cầu máy: Windows 10 hoặc 11 bản 64-bit. Không cần cài thêm gì. Trên macOS/Linux có bản dòng lệnh (xem cuối tài liệu).
 
-Tài liệu này viết cho phiên bản 0.10.0. Số phiên bản hiện trên tiêu đề cửa sổ.
+Tài liệu này viết cho phiên bản 0.10.1. Số phiên bản hiện trên tiêu đề cửa sổ.
 
 Mở lại tài liệu này từ trong chương trình: bấm nút **?** ở góc trên bên phải cửa sổ (hoặc phím **F1**, hoặc bấm biểu tượng góc trái thanh tiêu đề → **Giới thiệu và hướng dẫn…**). Hộp **Giới thiệu** hiện phiên bản và link **Tài liệu hướng dẫn sử dụng**, **Trang dự án trên GitHub** (xem bản mới, báo lỗi). Link mở trong trình duyệt, cần có mạng.
 
@@ -101,6 +101,8 @@ Xem file đẹp nhất bằng VS Code (Ctrl+Shift+V để xem trước) hoặc b
 ## Nhóm chat trong VS Code
 
 Trong VS Code, khung **Session Manager** của Claude Code cho phép gom các đoạn chat vào nhóm (nút **New group**). Thông tin nhóm không nằm trong file chat mà được VS Code lưu riêng, trong file `state.vscdb` ở thư mục dữ liệu của VS Code. Công cụ chỉ đọc file này, không sửa gì.
+
+Nhóm **Archive** có sẵn (chat bạn bấm Archive, hoặc chat lâu không dùng được Claude Code tự archive) cũng được đọc, với tên nhóm `Archive`. Giống trong VS Code, chat đã archive được xếp vào Archive dù trước đó nằm trong một nhóm khác; bỏ archive thì chat trở về nhóm cũ ở lần chuyển sau.
 
 Khi bật một trong hai tùy chọn nhóm, công cụ tự tìm dữ liệu ở:
 

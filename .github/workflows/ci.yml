@@ -1,0 +1,43 @@
+# Kiểm tra mỗi lần push và mỗi pull request: go vet + go test trên Windows (bản GUI)
+# và Linux (bản CLI, main_other.go).
+name: CI
+
+on:
+  push:
+    branches: ['**']
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, ubuntu-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v5
+
+      # Bản Go ổn định mới nhất, giống máy phát triển (go.mod chỉ ghi bản tối thiểu).
+      # Không có go.sum (không dùng thư viện ngoài) nên tắt cache.
+      - uses: actions/setup-go@v6
+        with:
+          go-version: stable
+          cache: false
+
+      - name: go vet
+        run: go vet ./...
+
+      - name: go test
+        run: go test ./...
+
+      # Bản CLI cho macOS không có máy riêng: chỉ kiểm tra biên dịch được.
+      - name: Build check (darwin)
+        if: runner.os == 'Linux'
+        run: GOOS=darwin GOARCH=arm64 go vet ./...

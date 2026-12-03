@@ -325,6 +325,22 @@ func TestParseGroupsValue(t *testing.T) {
 	}
 }
 
+// Chat đã archive (hiddenSessionIds) thuộc nhóm Archive, kể cả khi còn trong nhóm thường.
+func TestParseGroupsValueArchive(t *testing.T) {
+	out := map[string]string{}
+	v := `{"hiddenSessionIds":["BBB","ddd"],"sessionGroups:D:\\Projects\\my-app":[{"name":"Nhóm A","sessionIds":["aaa","bbb"]}]}`
+	if n := parseGroupsValue(v, out); n != 2 {
+		t.Fatalf("groups %d, want 2", n)
+	}
+	if out["aaa"] != "Nhóm A" || out["bbb"] != archiveGroupName || out["ddd"] != archiveGroupName {
+		t.Fatalf("bySession %v", out)
+	}
+	// Danh sách archive rỗng không tính là nhóm.
+	if n := parseGroupsValue(`{"hiddenSessionIds":[]}`, map[string]string{}); n != 0 {
+		t.Fatalf("empty archive counted: %d", n)
+	}
+}
+
 func TestVSCodeUserDataDir(t *testing.T) {
 	root := tempDir(t) // giả lập VS Code portable: <root>\data\user-data\User\globalStorage
 	ud := filepath.Join(root, "data", "user-data")

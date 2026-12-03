@@ -4,6 +4,9 @@ package main
 // trong file .jsonl mà trong globalState của extension, tức bảng ItemTable của file
 // state.vscdb (SQLite) trong thư mục dữ liệu VS Code, dưới các khóa
 // "sessionGroups:<thư mục dự án>" = [{id, name, collapsed, sessionIds}].
+// Nhóm Archive có sẵn thì khác: là một danh sách chung cho mọi dự án dưới khóa
+// "hiddenSessionIds" = [sessionId...] (cả archive tay lẫn tự archive chat lâu không dùng).
+// Như extension, chat đã archive thuộc Archive dù còn nằm trong một nhóm thường.
 
 import (
 	"encoding/json"
@@ -17,7 +20,11 @@ import (
 // Thư mục dữ liệu của VS Code và các bản dựng từ VS Code.
 var vscodeAppNames = []string{"Code", "Code - Insiders", "VSCodium", "Code - OSS", "Cursor", "Windsurf"}
 
-const groupsKeyPrefix = "sessionGroups:"
+const (
+	groupsKeyPrefix  = "sessionGroups:"
+	archiveKey       = "hiddenSessionIds"
+	archiveGroupName = "Archive" // tên nhóm cho chat đã archive
+)
 
 // vscodeUserDataDir chuẩn hóa một đường dẫn người dùng đưa vào (thư mục cài VS Code
 // portable, thư mục data, user-data, hoặc User / User\globalStorage bên trong) thành
@@ -135,8 +142,8 @@ func loadSessionGroups(extra []string) *sessionGroups {
 	return g
 }
 
-// readGroupsFromDB đọc các khóa sessionGroups:* trong ItemTable của một state.vscdb,
-// ghi vào out; trả về số nhóm có tên.
+// readGroupsFromDB đọc các khóa sessionGroups:* và hiddenSessionIds trong ItemTable của
+// một state.vscdb, ghi vào out; trả về số nhóm có tên (Archive tính là một nhóm nếu có chat).
 func readGroupsFromDB(path string, out map[string]string) (int, error) {
 	db, err := openSQLite(path)
 	if err != nil {
@@ -152,7 +159,7 @@ func readGroupsFromDB(path string, out map[string]string) (int, error) {
 			return nil
 		}
 		v := sqliteText(c[1])
-		if !strings.Contains(v, groupsKeyPrefix) {
+		if !strings.Contains(v, groupsKeyPrefix) && !strings.Contains(v, archiveKey) {
 			return nil
 		}
 		count += parseGroupsValue(v, out)
@@ -189,6 +196,18 @@ func parseGroupsValue(v string, out map[string]string) int {
 			count++
 			for _, id := range gr.SessionIDs {
 				out[strings.ToLower(id)] = name
+			}
+		}
+	}
+	// Archive ghi sau cùng để thắng nhóm thường, như cách extension hiển thị.
+	if raw, ok := state[archiveKey]; ok {
+		var ids []string
+		if err := json.Unmarshal(raw, &ids); err != nil {
+			logDebug("Parse %s failed: %v", archiveKey, err)
+		} else if len(ids) > 0 {
+			count++
+			for _, id := range ids {
+				out[strings.ToLower(id)] = archiveGroupName
 			}
 		}
 	}

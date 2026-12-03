@@ -11,6 +11,7 @@ go vet ./...             # kiểm tra tĩnh
 go test ./...            # chạy test
 .\build.ps1              # vet + test + build + chép exe vào OutDir + zip vào dist\
 .\build.ps1 -SkipBuild -NoZip    # chỉ chép lại exe đã build
+.\build.ps1 -Release     # build trên máy + push code và tag để GitHub dựng bản phát hành
 go run ./tools/mkrsrc    # sinh lại icon exe, sau khi sửa assets\icons\png\app-icon.ico
 ```
 
@@ -61,6 +62,11 @@ Tóm tắt những điều đã tìm hiểu khi làm tính năng nhóm (bản 0.
 
 ## Phát hành
 
-1. Tăng `VERSION`, cập nhật `CHANGELOG.md` và các tài liệu liên quan.
+Mỗi lần push, GitHub Actions (`.github/workflows/ci.yml`) chạy `go vet` + `go test` trên Windows và Linux. Xem kết quả ở tab **Actions** trên GitHub.
+
+1. Tăng `VERSION`, thêm mục `## x.y.z – ngày` vào `CHANGELOG.md`, cập nhật các tài liệu liên quan.
 2. Chạy `.\build.ps1`, mở thử exe vừa build.
-3. Commit, tạo Release trên GitHub, đính kèm file zip trong `dist\` và ghi SHA-256 của exe vào ghi chú phát hành.
+3. Commit (chưa cần push).
+4. Chạy `.\build.ps1 -Release` (thêm `-GitExe <đường dẫn git.exe>` nếu git không có trong PATH). Script kiểm tra: đã commit hết, `CHANGELOG.md` có mục cho phiên bản, tag `v<VERSION>` chưa có. Sau đó build trên máy như thường, rồi push nhánh và tag `v<VERSION>` lên GitHub. Làm tay thì: `git push`, `git tag v0.10.1`, `git push origin v0.10.1`.
+
+Workflow `release.yml` tự làm phần còn lại: kiểm tra tag khớp `VERSION` và `CHANGELOG.md` có mục cho phiên bản đó, build gói Windows bằng `build.ps1`, build CLI cho Linux/macOS (amd64, arm64), rồi tạo Release kèm `SHA256SUMS.txt`, ghi chú lấy từ `CHANGELOG.md`. Nếu workflow báo lỗi: xóa tag (`git push origin :v0.10.1` và `git tag -d v0.10.1`), sửa, rồi tạo tag lại.

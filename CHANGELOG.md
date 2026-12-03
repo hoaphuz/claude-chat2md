@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.10.1 – 2026-12-03
+- Đọc được nhóm **Archive** có sẵn của VS Code (chat đã archive tay hoặc tự archive): dòng **Nhóm** và thư mục nhóm ghi `Archive`.
+- Chat đã archive được xếp vào Archive dù còn thuộc một nhóm khác, giống cách VS Code hiển thị.
+
 ## 0.10.0 – 2026-11-19
 - Nút **?** ở góc trên bên phải (hoặc phím F1, hoặc mục "Giới thiệu và hướng dẫn…" trong menu biểu tượng góc trái thanh tiêu đề) mở hộp giới thiệu chương trình.
 - Hộp giới thiệu có link mở tài liệu hướng dẫn sử dụng và trang dự án trên GitHub.

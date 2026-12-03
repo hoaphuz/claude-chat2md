@@ -16,7 +16,7 @@ Claude Code stores every conversation as a `.jsonl` transcript under `~/.claude/
 - **Optional details** — include tool calls with their results, and Claude's thinking, each folded inside `<details>`.
 - **Incremental export** — only new or changed chats are converted; unchanged ones are skipped (tracked in `.claude-chat2md-state.json` in the output folder).
 - **Readable file names** — name each `.md` after the chat's title (your custom name or the one Claude Code generates) instead of the session id. Clashes get ` (2)`, ` (3)`…; a chat keeps its name across exports, and an existing `.md` that isn't this chat's own export (recognised by its `Session` line) is never overwritten.
-- **VS Code session groups** — optionally add the group you put a chat in (Session Manager → *New group*) to the file header, and/or sort files into one subfolder per group. Groups are read (read-only) from VS Code's `state.vscdb` by a small built-in SQLite reader; portable VS Code is detected while it's running, or can be set with the **Thư mục VS Code…** (VS Code folder) button.
+- **VS Code session groups** — optionally add the group you put a chat in (Session Manager → *New group*) to the file header, and/or sort files into one subfolder per group. Archived chats go to an `Archive` group, as in VS Code. Groups are read (read-only) from VS Code's `state.vscdb` by a small built-in SQLite reader; portable VS Code is detected while it's running, or can be set with the **Thư mục VS Code…** (VS Code folder) button.
 - **Clean output** — injected system tags are stripped, subagent (sidechain) chatter is dropped, and consecutive messages from the same side are grouped.
 - **Pure Go, standard library only** — no third-party dependencies, easy to audit.
 - **CLI for macOS/Linux** with the same converter.
@@ -27,9 +27,11 @@ The UI is currently in Vietnamese; the button layout is simple enough to use wit
 
 Get the latest `claude-chat2md-portable-<version>.zip` from the [Releases](../../releases) page, unzip it anywhere you can write to, and run `claude-chat2md.exe`.
 
-The exe is not code-signed, so Windows SmartScreen may show "Windows protected your PC". Click **More info → Run anyway**. You can compare the file with the SHA-256 checksum published in the release notes, or build it yourself (see below).
+The exe is not code-signed, so Windows SmartScreen may show "Windows protected your PC". Click **More info → Run anyway**. You can compare the download with `SHA256SUMS.txt` attached to the release, or build it yourself (see below).
 
 Requirements: Windows 10/11, 64-bit.
+
+The same page has command-line builds for Linux and macOS (`claude-chat2md-<version>-<os>-<arch>.tar.gz`, amd64 and arm64). Releases are built by GitHub Actions from the tagged commit.
 
 ## Usage (Windows GUI)
 

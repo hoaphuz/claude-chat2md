@@ -9,3 +9,5 @@ dev/
 tasks/
 # Gói icon gốc, nội dung đã nằm trong assets/icons/
 chat2md-icons.zip
+# File biểu tượng thư mục do Windows / Google Drive tạo
+desktop.ini
